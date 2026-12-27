@@ -47,13 +47,29 @@ const MEME_DIR_NAME: &str = "meme-picked";
 const CHARACTERS: [&str; 4] = ["all", "一二", "布布", "一二布布"];
 const SIZE_PRESETS: [i32; 4] = [90, 130, 180, 240];
 const MOVABLE_KEYWORDS: [&str; 12] = ["走", "跑", "跳", "出行", "大步", "骑", "滑板", "电驴", "舞", "木马", "拳击", "游玩"];
-const NO_MIRROR_BASES: [&str; 6] = [
+const NO_MIRROR_BASES: [&str; 22] = [
     "布布_中国队加油",
     "一二_中国队加油",
     "一二_惊讶",
     "一二_看戏",
     "一二布布_摸摸头",
     "布布_摆摊",
+    "一二_喝可乐",
+    "一二_喝奶茶",
+    "一二_干杯",
+    "一二_开车",
+    "一二_戴黄帽",
+    "一二_拜年",
+    "一二_摆摊",
+    "一二_过年拨浪鼓",
+    "一二_追剧",
+    "一二_理直气壮",
+    "一二布布_水枪没水",
+    "布布_加油",
+    "布布_喝可乐",
+    "布布_喝汤",
+    "布布_拿包包2",
+    "布布_吃面",
 ];
 const TRANSITION_BASE: &str = "一二布布_合作";
 
@@ -120,7 +136,17 @@ const OPACITY_PRESETS: [(f32, &str); 7] = [
     (0.4, "40%"),
 ];
 
-const PLAY_CATEGORY_ORDER: [&str; 7] = ["吃点啥", "喝点啥", "双人互动", "出去玩", "上班 / 学习", "摸鱼 / 放松", "卖萌 / 才艺"];
+const PLAY_CATEGORY_ORDER: [&str; 9] = [
+    "吃点啥",
+    "喝点啥",
+    "双人互动",
+    "出去玩",
+    "运动 / 健身",
+    "日常 / 生活",
+    "上班 / 学习",
+    "摸鱼 / 放松",
+    "卖萌 / 才艺",
+];
 const AUTOSTART_NAME: &str = "YiErBuBuDesktopPet";
 
 static APP: OnceLock<Mutex<App>> = OnceLock::new();
@@ -640,11 +666,14 @@ impl App {
 
     fn category_of(a: &Asset) -> &'static str {
         if !a.is_transition && a.character == "一二布布" { return "双人互动"; }
-        if contains_any(&a.action, &["吃", "汉堡", "薯条", "西瓜", "泡面", "再来一点"]) { return "吃点啥"; }
-        if contains_any(&a.action, &["喝", "奶茶", "饮料", "咖啡"]) { return "喝点啥"; }
-        if contains_any(&a.action, &["上班", "用电脑", "思考", "拖地", "白大褂"]) { return "上班 / 学习"; }
-        if contains_any(&a.action, &["躺平", "躺卧", "摆烂", "打哈欠", "看戏", "吹风扇", "睡觉", "戳泡泡", "钻纸袋", "摸头", "转身背对", "呼叫", "惊讶"]) { return "摸鱼 / 放松"; }
-        if a.movable { return "出去玩"; }
+        if contains_any(&a.action, &["吃", "汉堡", "薯条", "西瓜", "泡面", "再来一点", "火锅", "野餐"]) { return "吃点啥"; }
+        if contains_any(&a.action, &["喝", "奶茶", "饮料", "咖啡", "果汁", "汤", "干杯", "可乐"]) { return "喝点啥"; }
+        if contains_any(&a.action, &["上班", "用电脑", "思考", "拖地", "白大褂", "看书", "学习", "收信封"]) { return "上班 / 学习"; }
+        if contains_any(&a.action, &["躺平", "躺卧", "摆烂", "打哈欠", "看戏", "吹风扇", "睡觉", "戳泡泡", "钻纸袋", "摸头", "转身背对", "呼叫", "惊讶", "看手机", "追剧", "打游戏", "发呆"]) { return "摸鱼 / 放松"; }
+        if contains_any(&a.action, &["健身", "拳击", "跑步", "奔跑", "运动", "游泳", "锻炼"]) { return "运动 / 健身"; }
+        if contains_any(&a.action, &["刷牙", "拍照", "打电话", "泡澡", "洗澡", "点蜡烛"]) { return "日常 / 生活"; }
+        if contains_any(&a.action, &["舞", "唱跳", "弹吉他", "比心", "拿仙女棒", "卖萌"]) { return "卖萌 / 才艺"; }
+        if a.movable || contains_any(&a.action, &["开车", "钓鱼", "荡秋千", "放风筝", "坐热气球"]) { return "出去玩"; }
         "卖萌 / 才艺"
     }
 
@@ -662,13 +691,21 @@ impl App {
         let mut count = 0usize;
         for (cat, items) in &groups {
             if items.is_empty() { continue; }
-            let cat_menu = match unsafe { CreatePopupMenu() } { Ok(m) => m, Err(_) => continue };
+            // 去掉动作名尾部序号（“摸头5”→“摸头”），同角色同名动作只保留一条（如抱抱2/4/5/9）。
+            let mut entries: Vec<(usize, String, String)> = Vec::new();
             for &idx in items {
                 let a = &self.assets[idx];
-                let label = a.base.clone();
+                let action = strip_trailing_digits(&a.action);
+                if entries.iter().any(|(_, ch, name)| ch == &a.character && name == &action) { continue; }
+                entries.push((idx, a.character.clone(), action));
+            }
+            let cat_menu = match unsafe { CreatePopupMenu() } { Ok(m) => m, Err(_) => continue };
+            for (idx, ch, action) in &entries {
+                let duplicate_across_chars = entries.iter().filter(|(_, _, name)| name == action).count() > 1;
+                let label = if duplicate_across_chars { format!("{}（{}）", action, ch) } else { action.clone() };
                 let w = wide(&label);
                 unsafe {
-                    let _ = AppendMenuW(cat_menu, MF_STRING, CMD_PLAY_BASE as usize + idx, PCWSTR(w.as_ptr()));
+                    let _ = AppendMenuW(cat_menu, MF_STRING, CMD_PLAY_BASE as usize + *idx, PCWSTR(w.as_ptr()));
                 }
             }
             let cw = wide(*cat);
@@ -1225,6 +1262,11 @@ impl App {
 
 fn contains_any(s: &str, keys: &[&str]) -> bool {
     keys.iter().any(|k| s.contains(k))
+}
+
+fn strip_trailing_digits(s: &str) -> String {
+    let trimmed = s.trim_end_matches(|c: char| c.is_ascii_digit());
+    if trimmed.is_empty() { s.to_string() } else { trimmed.to_string() }
 }
 
 fn autostart_enabled() -> bool {

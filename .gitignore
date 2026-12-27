@@ -1,5 +1,6 @@
 # 构建产物
 /target/
+/output/
 
 # 日志与系统文件
 *.log
