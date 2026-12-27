@@ -1,0 +1,15 @@
+# 构建产物
+/target/
+
+# 日志与系统文件
+*.log
+.DS_Store
+Thumbs.db
+
+# 素材：精选表情包 meme-picked 随仓库分发；全量 meme（约 274 MB）不入库
+asset/*
+!asset/meme-picked/
+
+# 本地配置 / 临时文件
+config.json
+*.local
