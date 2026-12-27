@@ -206,7 +206,9 @@
 <a id="quickstart"></a>
 ## 本地运行与构建
 
-前置环境：**Windows 10/11** + **Rust 工具链（GNU 或 MSVC 均可）**。本仓库开发环境使用 Rust 1.101 GNU 工具链。
+**普通用户**：到 **[Releases](../../releases/latest)** 下载 `yierbubu-desktop-setup-v0.3.0.exe` 双击安装（默认装到当前用户目录，支持创建桌面快捷方式、可选开机自启、可从开始菜单卸载）；也可以下载 `yierbubu-desktop-win64.zip` 免安装解压即用。
+
+**从源码构建**：前置环境为 **Windows 10/11** + **Rust 工具链（GNU 或 MSVC 均可）**。本仓库开发环境使用 Rust 1.101 GNU 工具链。
 
 ```powershell
 # 1. 构建（首次约 1 分钟，之后增量约 10 秒）
@@ -224,6 +226,7 @@ cargo build --release
 
 - **exe 不进 Git**：`target/` 与 `output/` 已写入 `.gitignore`，可执行文件和发布压缩包都作为构建产物，通过 GitHub Releases 附件分发；仓库里只保留源码、`asset/meme-picked/` 与 `build/` 图标。
 - **一键生成免安装发布包**：运行 `打包发布.cmd`（内部执行 `cargo build --release` 与 `python tools\package_release.py`），会生成 `output\yierbubu-desktop-win64.zip`。压缩包内含 `yierbubu-desktop.exe`、`asset/meme-picked/`（135 张）、`build/icon.ico` 等图标、README 与使用说明；用户下载解压后直接双击 exe 即可运行，不需要安装 Rust。请保持 `asset/meme-picked`、`build/icon.ico` 与 exe 的相对位置不变。
+- **生成 Windows 安装包**：安装 Inno Setup 6（`winget install JRSoftware.InnoSetup`）后运行 `制作安装包.cmd`，会生成 `output\yierbubu-desktop-setup-v0.3.0.exe`。安装包为中文向导、每用户安装（无需管理员权限），默认装到 `%LOCALAPPDATA%\Programs\YiErBuBuDesktop`，可选桌面快捷方式与开机自启，带开始菜单和卸载入口。
 - 全量表情包打包方式：在项目根目录把 `asset/meme/` 压缩为 `meme-full.zip`（zip 内保留 `asset/meme/` 目录层级），上传到 GitHub Release 附件，命名为 `meme-full.zip`。README 里已写好指向最新 Release 的相对链接，无需再改。
 - `asset/meme/` 已忽略，不会误提交 262 MB 大文件；`asset/meme-picked/` 135 张精选 GIF 与 `build/` 下 4 个图标文件随仓库分发。
 </details>
@@ -247,9 +250,14 @@ yierbubu-desktop/
 │  ├─ 功能说明.md
 │  ├─ 开发与打包.md
 │  └─ images/cover.png       # README 封面
-├─ tools/make_icons.py       # 从 一二_卖萌2.gif 生成图标与封面
+├─ tools/
+│  ├─ make_icons.py          # 从 一二_卖萌2.gif 生成图标与封面
+│  ├─ package_release.py     # 打包免安装绿色版
+│  └─ installer/             # Inno Setup 安装脚本与中文语言文件
 ├─ 启动桌宠.cmd              # 一键启动
-└─ 构建.cmd                  # 一键编译
+├─ 构建.cmd                  # 一键编译
+├─ 打包发布.cmd              # 编译并打包绿色版 zip
+└─ 制作安装包.cmd            # 编译并生成 Setup 安装包
 ```
 </details>
 
